@@ -8,10 +8,19 @@ import { connectRedis } from "./db/redis.js";
 const app = express();
 const httpServer = createServer(app);
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.CLIENT_URL?.replace(/\/$/, ""),
+].filter(Boolean);
+
 app.use(cors({
-  origin: process.env.NODE_ENV === "development" ? "http://localhost:5173" : process.env.CLIENT_URL,
-  credentials: true, // allow cookies cross-origin
+  origin: (origin, cb) => {
+    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+    cb(new Error(`CORS blocked: ${origin}`));
+  },
+  credentials: true,
 }));
+
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.json({ limit: "10mb" })); // 👈 increase from default 100kb
