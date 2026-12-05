@@ -480,7 +480,7 @@ export const Home = () => {
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
-    const wsUrl = import.meta.env.VITE_WS_URL || window.location.origin;
+    const wsUrl = import.meta.env.VITE_WS_URL || import.meta.env.VITE_API_URL || "https://f1sync.onrender.com";
     const socket = io(wsUrl, {
       withCredentials: true,
       transports: ["polling", "websocket"],

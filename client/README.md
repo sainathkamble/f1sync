@@ -94,11 +94,15 @@ npm install
 
 ### 3. Configure environment variables
 
-Create a `.env` file in the root of the project:
+Create a `.env` file in the client project directory to set a custom API URL:
 
 ```env
 VITE_API_URL=http://localhost:8000
 ```
+
+In development, this defaults to `http://localhost:8000` when unset.
+For Vercel, leave `VITE_API_URL` unset so REST requests use the same-origin `/v1` proxy in `vercel.json`; this lets Safari store and send the auth cookie as a first-party cookie. If `VITE_API_URL` is currently set in Vercel, remove it and redeploy. The live Socket.IO connection continues to use `VITE_WS_URL`, or defaults to the Render service.
+The environment variable name for local development is `VITE_API_URL`, not `VITE_API_KEY`.
 
 > ⚠️ If testing on a **phone or another device** on the same network, replace `localhost` with your machine's local IP address (e.g. `http://192.168.1.x:8000`). See [Testing on Mobile](#-testing-on-mobile) below.
 
