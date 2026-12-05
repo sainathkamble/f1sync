@@ -5,69 +5,43 @@ import { publishToChannel } from "../services/cache.service.js";
 import { CHANNELS } from "../services/cache.service.js";
 import { LIVETIMING_TOPICS } from "../constants.js";
 
-function decompressMaybe(topic, data) {
+export function decompressMaybe(topic, data) {
   if (!topic || !topic.endsWith(".z") || typeof data !== "string") return Promise.resolve(data);
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const buf = Buffer.from(data, "base64");
-    zlib.inflate(buf, (err, result) => {
-      if (!err) {
-        try {
-          resolve(JSON.parse(result.toString()));
-        } catch {
-          resolve(data);
-        }
+    const decompressors = [zlib.inflateRaw, zlib.inflate, zlib.gunzip];
+    let lastError;
+
+    const tryDecompress = (index) => {
+      if (index >= decompressors.length) {
+        reject(
+          new Error(
+            `[LiveTiming] Failed to decode compressed topic "${topic}": ${lastError?.message ?? "unknown error"}`,
+          ),
+        );
         return;
       }
 
-      zlib.inflateRaw(buf, (err2, result2) => {
-        if (!err2) {
-          try {
-            resolve(JSON.parse(result2.toString()));
-          } catch {
-            resolve(data);
-          }
+      decompressors[index](buf, (error, result) => {
+        if (error) {
+          lastError = error;
+          tryDecompress(index + 1);
           return;
         }
 
-        resolve(data);
+        try {
+          resolve(JSON.parse(result.toString()));
+        } catch (parseError) {
+          lastError = parseError;
+          tryDecompress(index + 1);
+        }
       });
-    });
+    };
+
+    tryDecompress(0);
   });
 }
-
-// function decompressMaybe(topic, data) {
-//   if (!topic || !topic.endsWith(".z") || typeof data !== "string")
-//     return Promise.resolve(data);
-
-//   return new Promise((resolve) => {
-//     const buf = Buffer.from(data, "base64");
-
-//     // F1 feed uses raw deflate — inflateRaw must go first
-//     zlib.inflateRaw(buf, (err, result) => {
-//       if (!err) {
-//         try { return resolve(JSON.parse(result.toString())); }
-//         catch { return resolve(data); }
-//       }
-
-//       zlib.inflate(buf, (err2, result2) => {
-//         if (!err2) {
-//           try { return resolve(JSON.parse(result2.toString())); }
-//           catch { return resolve(data); }
-//         }
-
-//         zlib.gunzip(buf, (err3, result3) => {
-//           if (!err3) {
-//             try { return resolve(JSON.parse(result3.toString())); }
-//             catch {}
-//           }
-//           console.error(`[decompress] All methods failed for topic: ${topic}`);
-//           resolve(data);
-//         });
-//       });
-//     });
-//   });
-// }
 
 async function negotiate() {
   const url =
