@@ -15,4 +15,5 @@ connectDB()
   })
   .catch((err) => {
     console.error("[Server] Startup failed:", err);
+    process.exit(1);
   });

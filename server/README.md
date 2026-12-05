@@ -323,7 +323,7 @@ Data is only published to Redis if it has actually changed (`hasChanged()` diff 
 
 ## 🌍 Deployment
 
-Deployed on **Render** (free tier).
+The persistent backend is deployed on **Render** (free tier). It runs the Socket.IO server and live-timing forwarder, which require a long-running process.
 
 | Service | Platform |
 |---|---|
@@ -333,6 +333,12 @@ Deployed on **Render** (free tier).
 | Frontend | Vercel |
 
 > Note: Render free tier spins down after inactivity. First request may be slow (~30s cold start).
+
+### Optional Vercel deployment for REST API
+
+The `api/index.js` function and `vercel.json` rewrite also allow the REST API to run as Vercel Functions. Set the Vercel project root to `server/`, then configure `MONGODB_URI`, `JWT_SECRET`, and `CLIENT_URL` in the Vercel project's environment variables. `CLIENT_URL` should be the deployed frontend origin.
+
+Vercel Functions do not start the Socket.IO server or live-timing forwarder. Keep the Render service running for real-time features. If the frontend uses Vercel for REST requests, set `VITE_API_URL` to the Vercel deployment URL and keep `VITE_WS_URL` pointed at the Render service URL.
 
 ---
 
